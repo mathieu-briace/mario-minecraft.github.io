@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101b2c">
+  <meta name="description" content="Un jeu de plateforme 2D pixel-art dans l’univers Minecraft. Saute, évite les obstacles et récolte des émeraudes !">
+  <title>Bloc &amp; Aventure — plateforme 2D</title>
+  <style>
+    :root { color-scheme: dark; --ink:#f4f7ff; --muted:#a9bad1; --panel:#17263a; --lime:#b5ed65; --blue:#76d8f5; }
+    * { box-sizing:border-box }
+    body { margin:0; min-height:100vh; display:grid; place-items:center; padding:24px; color:var(--ink); font-family:ui-rounded,system-ui,-apple-system,"Segoe UI",sans-serif; background:radial-gradient(ellipse at 50% 0%,#263d5b 0,#111d30 48%,#0b1321 100%); }
+    .game { width:min(100%,1040px); }
+    .topline { display:flex; align-items:center; justify-content:space-between; gap:16px; margin:0 2px 14px; }
+    .brand { display:flex; align-items:center; gap:12px; }
+    .brand-icon { display:grid; place-items:center; width:45px; height:45px; border:3px solid #d5f89c; border-radius:12px; background:#588a43; box-shadow:inset -5px -5px #3d6638; font-size:23px; }
+    h1 { margin:0; font-size:clamp(19px,4vw,27px); letter-spacing:-.7px; }
+    .subtitle { margin:3px 0 0; color:var(--muted); font-size:13px; }
+    .badge { padding:8px 12px; border:1px solid #405772; border-radius:999px; color:#d5e6f4; background:#192b40; font-size:12px; font-weight:750; white-space:nowrap; }
+    .frame { position:relative; overflow:hidden; border:4px solid #b7d5e4; border-radius:18px; background:#75c9e8; box-shadow:0 22px 65px #0008,0 0 0 6px #24364b; }
+    canvas { display:block; width:100%; height:auto; aspect-ratio:16/9; image-rendering:pixelated; }
+    .hud { position:absolute; inset:14px 16px auto; z-index:2; display:flex; justify-content:space-between; align-items:flex-start; pointer-events:none; }
+    .hud-card { display:flex; align-items:center; gap:9px; padding:9px 13px; border:1px solid #ffffff44; border-radius:12px; background:#102036d9; box-shadow:0 4px 12px #16344a33; font-size:14px; font-weight:800; text-shadow:0 1px 2px #0008; }
+    .gem { color:#8ef6c0; font-size:18px; }
+    .level { color:#d7e8f4; font-size:12px; letter-spacing:.4px; }
+    .overlay { position:absolute; inset:0; z-index:3; display:grid; place-items:center; padding:20px; background:#0b172b99; backdrop-filter:blur(3px); transition:opacity .2s; }
+    .overlay.hidden { opacity:0; pointer-events:none; }
+    .dialog { width:min(100%,430px); padding:28px; border:1px solid #ffffff35; border-radius:20px; text-align:center; background:linear-gradient(145deg,#203753f5,#122239f5); box-shadow:0 18px 55px #07111dbb; }
+    .dialog .art { margin-bottom:8px; font-size:48px; filter:drop-shadow(0 5px 0 #0004); }
+    .dialog h2 { margin:0 0 9px; font-size:clamp(23px,5vw,32px); }
+    .dialog p { margin:0 auto 20px; max-width:330px; color:#c2d2e2; line-height:1.55; font-size:14px; }
+    .play { border:0; border-radius:12px; padding:13px 22px; color:#182514; background:var(--lime); box-shadow:inset 0 -4px #81b83e; font:800 16px inherit; font-size:16px; font-weight:850; cursor:pointer; transition:transform .12s,filter .12s; }
+    .play:hover { filter:brightness(1.08); transform:translateY(-2px); }
+    .play:active { transform:translateY(1px); }
+    .help { display:flex; justify-content:space-between; gap:14px; margin:16px 3px 0; color:var(--muted); font-size:12px; }
+    .help strong { color:#e7f2fc; }
+    .touch { display:none; justify-content:space-between; margin-top:14px; gap:12px; user-select:none; -webkit-user-select:none; touch-action:none; }
+    .touch-group { display:flex; gap:10px; }
+    .touch button { width:62px; height:54px; border:1px solid #58708d; border-radius:14px; color:#f3f8ff; background:#1b2e46; box-shadow:inset 0 -4px #102035; font-size:23px; font-weight:800; touch-action:none; }
+    .touch button:active { background:#385471; transform:translateY(2px); }
+    @media (pointer:coarse), (max-width:680px) { body{padding:14px}.touch{display:flex}.help{font-size:11px}.badge{display:none}.hud{inset:9px}.hud-card{padding:7px 9px;font-size:12px} }
+    @media (max-width:430px) { .subtitle{font-size:11px}.brand-icon{width:39px;height:39px}.help{flex-direction:column;gap:5px}.dialog{padding:20px} }
+  </style>
+</head>
+<body>
+  <main class="game">
+    <header class="topline">
+      <div class="brand"><div class="brand-icon" aria-hidden="true">⛏️</div><div><h1>Bloc &amp; Aventure</h1><p class="subtitle">Une aventure cubique commence ici</p></div></div>
+      <div class="badge">MONDE 1 · PLAINES PIXEL</div>
+    </header>
+    <section class="frame" aria-label="Jeu de plateforme Bloc et Aventure">
+      <canvas id="game" width="960" height="540" aria-label="Personnage cubique dans un jeu de plateforme 2D"></canvas>
+      <div class="hud"><div class="hud-card"><span class="gem">◆</span><span id="score">0</span><span style="color:#a9bad1;font-weight:600">/ 8 émeraudes</span></div><div class="hud-card level">⏱ <span id="timer">00:00</span></div></div>
+      <div class="overlay" id="overlay">
+        <div class="dialog"><div class="art" id="overlayArt">🟩</div><h2 id="overlayTitle">Prêt à partir ?</h2><p id="overlayText">Saute de bloc en bloc, évite les cactus et récupère les émeraudes. La sortie t’attend au bout du chemin !</p><button class="play" id="playButton">Jouer</button></div>
+      </div>
+    </section>
+    <div class="help"><span><strong>← →</strong> ou <strong>A / D</strong> pour avancer · <strong>Espace / ↑</strong> pour sauter</span><span><strong>R</strong> pour recommencer</span></div>
+    <div class="touch" aria-label="Commandes tactiles"><div class="touch-group"><button data-key="left" aria-label="Aller à gauche">←</button><button data-key="right" aria-label="Aller à droite">→</button></div><button data-key="jump" aria-label="Sauter">⬆</button></div>
+  </main>
+<script>
+(() => {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const overlay = document.getElementById('overlay');
+  const title = document.getElementById('overlayTitle');
+  const message = document.getElementById('overlayText');
+  const art = document.getElementById('overlayArt');
+  const playButton = document.getElementById('playButton');
+  const scoreLabel = document.getElementById('score');
+  const timerLabel = document.getElementById('timer');
+  const W = canvas.width, H = canvas.height, worldWidth = 2940;
+  const gravity = 0.62;
+  const platforms = [
+    {x:0,y:470,w:500,h:100},{x:575,y:470,w:350,h:100},{x:1000,y:470,w:445,h:100},
+    {x:1525,y:470,w:365,h:100},{x:1970,y:470,w:420,h:100},{x:2470,y:470,w:470,h:100},
+    {x:300,y:385,w:105,h:24},{x:690,y:360,w:115,h:24},{x:1110,y:385,w:110,h:24},
+    {x:1320,y:330,w:105,h:24},{x:1645,y:380,w:115,h:24},{x:2110,y:355,w:110,h:24},{x:2290,y:310,w:100,h:24},{x:2580,y:375,w:125,h:24}
+  ];
+  const hazards = [
+    {x:420,y:430,w:42,h:40},{x:820,y:430,w:42,h:40},{x:1085,y:430,w:42,h:40},
+    {x:1400,y:430,w:42,h:40},{x:1790,y:430,w:42,h:40},{x:2055,y:430,w:42,h:40},
+    {x:2370,y:430,w:42,h:40},{x:2725,y:430,w:42,h:40}
+  ];
+  const gemSpots = [
+    {x:350,y:345},{x:735,y:320},{x:1165,y:345},{x:1370,y:290},
+    {x:1690,y:340},{x:2160,y:315},{x:2330,y:270},{x:2630,y:335}
+  ];
+  const goal = {x:2820,y:370,w:58,h:100};
+  let player, cameraX = 0, gems = [], score = 0, state = 'ready', startedAt = 0, elapsed = 0, lastTime = 0;
+  const keys = {left:false,right:false,jump:false};
+  const clouds = Array.from({length:12},(_,i)=>({x:i*285+30,y:55+(i*47)%145,s:0.65+(i%4)*0.18}));
+  function reset() {
+    player = {x:70,y:390,w:34,h:48,vx:0,vy:0,grounded:false,face:1};
+    cameraX=0; gems=gemSpots.map(g=>({...g,taken:false})); score=0; elapsed=0;
+    scoreLabel.textContent='0'; timerLabel.textContent='00:00';
+  }
+  function begin() { reset(); state='playing'; startedAt=performance.now(); overlay.classList.add('hidden'); }
+  function finish(won) {
+    state=won?'won':'lost';
+    art.textContent=won?'🏆':'💥'; title.textContent=won?'Bien joué, aventurier !':'Oups, essaie encore !';
+    message.textContent=won?`Tu as terminé le niveau avec ${score} émeraude${score>1?'s':''} en ${formatTime(elapsed)}. La prochaine aventure t’attend !`:'Un obstacle a eu raison de toi. Reprends ton élan et retente le parcours !';
+    playButton.textContent=won?'Rejouer':'Réessayer'; overlay.classList.remove('hidden');
+  }
+  function formatTime(s) { const n=Math.floor(s); return `${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`; }
+  playButton.addEventListener('click',begin);
+  function keyChange(e,down) {
+    const k=e.key.toLowerCase();
+    if(['arrowleft','arrowright','arrowup',' ','a','d','w'].includes(k)) e.preventDefault();
+    if(k==='arrowleft'||k==='a') keys.left=down;
+    if(k==='arrowright'||k==='d') keys.right=down;
+    if(k==='arrowup'||k===' '||k==='w') { if(down&&!keys.jump&&state==='playing'&&player.grounded){player.vy=-13.2;player.grounded=false;} keys.jump=down; }
+    if(down&&k==='r') begin();
+  }
+  window.addEventListener('keydown',e=>keyChange(e,true));
+  window.addEventListener('keyup',e=>keyChange(e,false));
+  window.addEventListener('blur',()=>{keys.left=keys.right=keys.jump=false;});
+  document.querySelectorAll('.touch button').forEach(button=>{
+    const key=button.dataset.key;
+    const press=e=>{e.preventDefault();if(key==='jump'){if(state==='playing'&&player.grounded){player.vy=-13.2;player.grounded=false;}}else keys[key]=true;};
+    const release=e=>{e.preventDefault();if(key!=='jump')keys[key]=false;};
+    button.addEventListener('pointerdown',press);button.addEventListener('pointerup',release);button.addEventListener('pointercancel',release);button.addEventListener('pointerleave',release);
+  });
+  function overlap(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;}
+  function update(dt) {
+    if(state!=='playing')return;
+    elapsed=(performance.now()-startedAt)/1000; timerLabel.textContent=formatTime(elapsed);
+    const speed=4.2;
+    player.vx=(keys.right?speed:0)-(keys.left?speed:0);
+    if(player.vx)player.face=Math.sign(player.vx);
+    player.x=Math.max(0,Math.min(worldWidth-player.w,player.x+player.vx*dt));
+    for(const p of platforms) if(overlap(player,p)) {
+      if(player.vx>0)player.x=p.x-player.w; else if(player.vx<0)player.x=p.x+p.w;
+    }
+    player.vy+=gravity*dt; player.y+=player.vy*dt; player.grounded=false;
+    for(const p of platforms) if(overlap(player,p)) {
+      if(player.vy>0){player.y=p.y-player.h;player.vy=0;player.grounded=true;}
+      else if(player.vy<0){player.y=p.y+p.h;player.vy=0;}
+    }
+    if(player.y>H+30){finish(false);return;}
+    if(hazards.some(h=>overlap(player,h))){finish(false);return;}
+    for(const gem of gems) if(!gem.taken&&overlap(player,{x:gem.x-12,y:gem.y-14,w:24,h:28})) {gem.taken=true;score++;scoreLabel.textContent=score;}
+    if(overlap(player,goal)){finish(true);return;}
+    cameraX=Math.max(0,Math.min(worldWidth-W,player.x-W*0.36));
+  }
+  function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),w,h);}
+  function drawBackground() {
+    const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#76d4f1');sky.addColorStop(1,'#c7f1df');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+    // Soleil et montagnes en arrière-plan
+    ctx.fillStyle='#ffe99a';ctx.beginPath();ctx.arc(790-cameraX*.08,105,38,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#91cdb6';
+    for(let i=0;i<8;i++){const x=((i*210-cameraX*.18)%1900+1900)%1900-100;ctx.beginPath();ctx.moveTo(x,470);ctx.lineTo(x+95,280+(i%3)*28);ctx.lineTo(x+205,470);ctx.fill();}
+    ctx.fillStyle='#6eb39d';
+    for(let i=0;i<9;i++){const x=((i*190-cameraX*.32)%1800+1800)%1800-50;ctx.beginPath();ctx.moveTo(x,470);ctx.lineTo(x+85,345+(i%2)*30);ctx.lineTo(x+180,470);ctx.fill();}
+    clouds.forEach(c=>{let x=(c.x-cameraX*.12)%(W+200);if(x< -100)x+=W+200;ctx.fillStyle='#ffffffaa';ctx.fillRect(x,c.y,c.s*70,18);ctx.fillRect(x+12,c.y-12,c.s*38,18);ctx.fillRect(x+37,c.y-7,c.s*40,16);});
+  }
+  function drawPlatform(p) {
+    const x=p.x-cameraX;if(x+p.w<0||x>W)return;
+    const ground=p.h>50;
+    rect(x,p.y,p.w,p.h,ground?'#80533d':'#996546');
+    rect(x,p.y,p.w,ground?13:7,'#68bd55');
+    rect(x,p.y+(ground?13:7),p.w,4,'#a4df69');
+    const tile=32;
+    for(let tx=Math.floor(x/tile)*tile;tx<x+p.w;tx+=tile){
+      if(tx+tile<x||tx>x+p.w)continue;
+      rect(tx,p.y+(ground?18:11),1,ground?p.h-18:p.h-11,'#583b36');
+      if((Math.floor((tx+cameraX)/tile)+Math.floor(p.y/tile))%3===0)rect(tx+8,p.y+(ground?30:14),8,5,'#b67b50');
+      if(ground&&Math.floor((tx+cameraX)/tile)%4===1){rect(tx+4,p.y+2,4,4,'#4e9e49');rect(tx+23,p.y+3,5,3,'#4e9e49');}
+    }
+  }
+  function drawHazard(h) {
+    const x=h.x-cameraX;if(x<-20||x>W+20)return;
+    rect(x+4,h.y+34,34,6,'#52634d');
+    ctx.fillStyle='#3eaa68';ctx.beginPath();ctx.moveTo(x+4,h.y+36);ctx.lineTo(x+21,h.y);ctx.lineTo(x+39,h.y+36);ctx.closePath();ctx.fill();
+    rect(x+16,h.y+15,4,13,'#d4f28a');rect(x+26,h.y+22,4,9,'#d4f28a');
+  }
+  function drawGem(g) {
+    const x=g.x-cameraX;if(x<-20||x>W+20)return;
+    const bob=Math.sin(performance.now()/180+g.x)*4;ctx.save();ctx.translate(x,g.y+bob);ctx.fillStyle='#48f0b0';ctx.beginPath();ctx.moveTo(0,-13);ctx.lineTo(12,-5);ctx.lineTo(8,10);ctx.lineTo(0,15);ctx.lineTo(-8,10);ctx.lineTo(-12,-5);ctx.closePath();ctx.fill();ctx.fillStyle='#b9ffe1';ctx.beginPath();ctx.moveTo(-2,-8);ctx.lineTo(3,-5);ctx.lineTo(1,5);ctx.lineTo(-4,1);ctx.closePath();ctx.fill();ctx.restore();
+  }
+  function drawPlayer() {
+    const x=Math.round(player.x-cameraX),y=Math.round(player.y),face=player.face;
+    // ombre, jambes et tunique
+    rect(x+4,y+44,27,5,'#315047');rect(x+5,y+31,11,15,'#6546a2');rect(x+19,y+31,11,15,'#6546a2');
+    rect(x+3,y+42,13,6,'#49377e');rect(x+18,y+42,13,6,'#49377e');
+    rect(x+2,y+20,30,17,'#41a969');rect(x+2,y+20,30,4,'#69d681');
+    // tête carrée
+    rect(x+4,y,27,23,'#d99a68');rect(x+4,y,27,5,'#efbd87');rect(x+4,y+4,5,18,'#c7845b');
+    // cheveux
+    rect(x+3,y-2,28,7,'#573d2d');rect(x+3,y+2,6,6,'#573d2d');rect(x+25,y+1,6,5,'#573d2d');
+    // oeil dans le sens du déplacement
+    rect(x+(face>0?22:9),y+10,4,5,'#263448');rect(x+(face>0?23:10),y+10,1,2,'#fff');
+    rect(x+(face>0?18:13),y+18,7,2,'#9b5547');
+    // petit bras
+    rect(x+(face>0?28:0),y+23,5,12,'#d99a68');
+  }
+  function drawGoal() {
+    const x=goal.x-cameraX;if(x<-80||x>W+80)return;
+    rect(x+8,goal.y,8,100,'#704f39');rect(x+4,goal.y,16,8,'#a8794f');
+    ctx.fillStyle='#f8e98c';ctx.beginPath();ctx.moveTo(x+16,goal.y+8);ctx.lineTo(x+62,goal.y+22);ctx.lineTo(x+16,goal.y+38);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#fff7c0';ctx.font='bold 14px system-ui';ctx.fillText('SORTIE',x+21,goal.y+25);
+  }
+  function draw() {
+    drawBackground();
+    platforms.forEach(drawPlatform);
+    hazards.forEach(drawHazard);
+    gems.forEach(g=>{if(!g.taken)drawGem(g);});
+    drawGoal();
+    if(player)drawPlayer();
+    // Pluie de petits pixels décoratifs
+    ctx.fillStyle='#ffffff55';for(let i=0;i<12;i++){const x=(i*89-cameraX*.5)%W;rect((x+W)%W,250+(i*61)%170,3,3,'#ffffff55');}
+  }
+  function loop(now) {
+    const dt=Math.min(1.8,(now-lastTime)/16.667||1);lastTime=now;
+    update(dt);draw();requestAnimationFrame(loop);
+  }
+  reset();requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
